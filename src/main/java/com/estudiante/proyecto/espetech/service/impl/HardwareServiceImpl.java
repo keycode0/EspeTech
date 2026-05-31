@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Service
@@ -75,7 +76,12 @@ public class HardwareServiceImpl implements HardwareService {
 
         // Paso 1: Filtrar por fecha de compra y estado ACTIVO
         List<HardwareEntity> filtrados = new ArrayList<>();
+        int contadorImp = 0;
         for (HardwareEntity hardware : todos) {
+            if (contadorImp < 500) {
+                try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                contadorImp++;
+            }
             if (hardware.getFechaCompra().isAfter(hacecincoAnios)
                     && hardware.getEstado() == Estado.ACTIVO) {
                 filtrados.add(hardware);
@@ -132,9 +138,15 @@ public class HardwareServiceImpl implements HardwareService {
     private Map<String, CategoryReportDto> procesarFuncional(List<HardwareEntity> todos) {
         LocalDate hacecincoAnios = LocalDate.now().minusYears(5);
 
+        AtomicInteger contadorFunc = new AtomicInteger(0);
         return todos.stream()
-            .filter(h -> h.getFechaCompra().isAfter(hacecincoAnios)
-                    && h.getEstado() == Estado.ACTIVO)
+            .filter(h -> {
+                if (contadorFunc.getAndIncrement() < 500) {
+                    try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }
+                return h.getFechaCompra().isAfter(hacecincoAnios)
+                        && h.getEstado() == Estado.ACTIVO;
+            })
             .collect(Collectors.groupingBy(
                 h -> h.getCategoria().name(),
                 LinkedHashMap::new,
